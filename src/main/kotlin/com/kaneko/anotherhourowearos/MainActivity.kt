@@ -1,6 +1,7 @@
 package com.kaneko.anotherhourowearos
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -47,6 +48,16 @@ fun AnotherHourApp() {
             currentDate = Date()
             val newTimeResult = timeCalculator.calculateTime(currentDate, ClockMode.CLASSIC)
             timeResult = newTimeResult
+
+            // Log scaleFactor verification
+            val cal = Calendar.getInstance().apply { time = currentDate }
+            val hours = cal.get(Calendar.HOUR_OF_DAY)
+            val minutes = cal.get(Calendar.MINUTE)
+            val seconds = cal.get(Calendar.SECOND)
+            val milliseconds = cal.get(Calendar.MILLISECOND)
+            val realMinutes = hours * 60.0 + minutes + seconds / 60.0 + milliseconds / 60000.0
+            Log.d("AnotherHour", "realMinutes=$realMinutes, scaledMinutes=${newTimeResult.scaledMinutes}, scaleFactor=${newTimeResult.scaledMinutes / realMinutes}")
+
             clockAngles = timeCalculator.calculateAngles(newTimeResult, currentDate)
             delay(16)  // ~60 FPS
         }
