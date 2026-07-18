@@ -18,3 +18,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Another Hour Wear OS"
+
+include(":app")
+include(":watchface")
