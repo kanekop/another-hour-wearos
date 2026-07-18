@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        Log.d("AnotherHour", "MainActivity started")
         super.onCreate(savedInstanceState)
         setContent {
             AnotherHourApp()
@@ -44,9 +45,12 @@ fun AnotherHourApp() {
 
     // Animation loop: update every frame (~16ms for 60 FPS)
     LaunchedEffect(Unit) {
+        Log.d("AnotherHour", "LaunchedEffect started")
         while (true) {
             currentDate = Date()
+            Log.d("AnotherHour", "Before calculateTime: ${System.currentTimeMillis()}")
             val newTimeResult = timeCalculator.calculateTime(currentDate, ClockMode.CLASSIC)
+            Log.d("AnotherHour", "calculateTime returned: scaledMinutes=${newTimeResult.scaledMinutes}, isAH=${newTimeResult.isAH}, ahRemainingMinutes=${newTimeResult.ahRemainingMinutes}")
             timeResult = newTimeResult
 
             // Log scaleFactor verification
@@ -59,6 +63,7 @@ fun AnotherHourApp() {
             Log.d("AnotherHour", "realMinutes=$realMinutes, scaledMinutes=${newTimeResult.scaledMinutes}, scaleFactor=${newTimeResult.scaledMinutes / realMinutes}")
 
             clockAngles = timeCalculator.calculateAngles(newTimeResult, currentDate)
+            Log.d("AnotherHour", "calculateAngles called: hourAngle=${clockAngles?.hourAngle}, minuteAngle=${clockAngles?.minuteAngle}, secondAngle=${clockAngles?.secondAngle}")
             delay(16)  // ~60 FPS
         }
     }

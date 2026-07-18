@@ -113,7 +113,7 @@ class TimeCalculator {
             // sm は 60 → 0 へ向かって減っていく
             val hourAngle = (sm / 60.0) * 30.0  // 30度(1時) → 0度(12時)へ減少
             val minuteAngle = (sm % 60.0) * 6.0 // 0分 → 反時計回り
-            val secondAngle = 360.0 - (realSecondsFraction * 6.0)  // 秒針も逆回転
+            val secondAngle = (360.0 - realSecondsFraction * 6.0) % 360.0  // 秒針も逆回転（0-360 に正規化）
 
             ClockAngles(hourAngle, minuteAngle, secondAngle)
         } else {

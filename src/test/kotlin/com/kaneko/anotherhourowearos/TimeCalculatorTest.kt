@@ -83,7 +83,19 @@ class TimeCalculatorTest {
 
         assert(result.phase == TimePhase.ANOTHER_HOUR)
         assert(result.isAH == true)
-        assert(abs(result.scaledMinutes - 0.0) < 0.01)  // ほぼ 0
+        assert(abs(result.scaledMinutes - 0.0) < 0.02)  // 残り1秒 = 1/60分 ≈ 0.0167
+    }
+
+    @Test
+    fun testAHRewindLogic() {
+        // TC-C-AH-REWIND: 23:05 の逆回転検証
+        // 実時間 23:05 (1385分) → elapsedInAH = 5分 → scaledMinutes = 55分
+        val date = createDate(23, 5, 0)
+        val result = calculator.calculateTime(date, ClockMode.CLASSIC)
+
+        assert(result.isAH == true)
+        assert(result.phase == TimePhase.ANOTHER_HOUR)
+        assert(abs(result.scaledMinutes - 55.0) < 0.1)
     }
 
     // ========== Wake-Based Mode Tests ==========
@@ -188,11 +200,12 @@ class TimeCalculatorTest {
         val timeResult = calculator.calculateTime(date, ClockMode.CLASSIC)
         val angles = calculator.calculateAngles(timeResult, date)
 
-        // 23:59:59 → ≈0分 → 時針 ≈0°, 分針 ≈0°, 秒針 ≈0°（逆回転で逆方向から着地）
+        // 23:59:59 → sm = 60 - 59.9833 ≈ 0.0167分
+        // 時針 ≈ 0.0083°, 分針 ≈ 0.1°（12時直前に着地）
         assert(abs(angles.hourAngle) < 0.1)
-        assert(abs(angles.minuteAngle) < 0.1)
-        // secondAngle は 360 - (59.99 * 6) ≈ 360 - 360 ≈ 0
-        assert(abs(angles.secondAngle) < 0.1 || abs(angles.secondAngle - 360.0) < 0.1)
+        assert(abs(angles.minuteAngle) < 0.2)
+        // 秒 fraction = 59.0 → secondAngle = 360 - 59*6 = 6°（逆回転で12時の1秒手前）
+        assert(abs(angles.secondAngle - 6.0) < 0.1)
     }
 
     // ========== Format Tests ==========

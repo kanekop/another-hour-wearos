@@ -92,7 +92,19 @@ fun AnotherHourClockCanvas(
             )
 
             // ============================================================
-            // 5. 中央キャップ
+            // 5. Another Hour ブランディングテキスト
+            // ============================================================
+            drawTextAtCenter(
+                textMeasurer,
+                "Another Hour",
+                centerX.toFloat(),
+                (centerY + radius * 0.28f).toFloat(),
+                theme.inkColor.copy(alpha = 0.5f),
+                radius * 0.08f
+            )
+
+            // ============================================================
+            // 6. 中央キャップ
             // ============================================================
             drawCircle(
                 color = theme.inkColor,
@@ -152,8 +164,8 @@ private fun DrawScope.drawMinuteTicks(
 
         drawLine(
             color = tickColor,
-            start = Offset(x1, y1),
-            end = Offset(x2, y2),
+            start = Offset(x1.toFloat(), y1.toFloat()),
+            end = Offset(x2.toFloat(), y2.toFloat()),
             strokeWidth = tickStrokeWidth
         )
     }
@@ -181,7 +193,7 @@ private fun DrawScope.drawNumerals(
         drawTextAtCenter(
             textMeasurer,
             h.toString(),
-            x, y,
+            x.toFloat(), y.toFloat(),
             numeralColor,
             fontSize
         )
@@ -224,8 +236,7 @@ private fun DrawScope.drawClockHands(
             color = theme.inkColor,
             start = Offset(centerX, centerY),
             end = Offset(centerX, centerY - hourHandLength),
-            strokeWidth = hourHandStroke,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round
+            strokeWidth = hourHandStroke
         )
     }
 
@@ -240,8 +251,7 @@ private fun DrawScope.drawClockHands(
             color = theme.inkColor,
             start = Offset(centerX, centerY),
             end = Offset(centerX, centerY - minuteHandLength),
-            strokeWidth = minuteHandStroke,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round
+            strokeWidth = minuteHandStroke
         )
     }
 
@@ -264,8 +274,7 @@ private fun DrawScope.drawClockHands(
             color = theme.accentColor,
             start = Offset(centerX, centerY),
             end = Offset(centerX, centerY - secondHandLength),
-            strokeWidth = secondHandStroke,
-            strokeLineCap = androidx.compose.ui.graphics.StrokeCap.Round
+            strokeWidth = secondHandStroke
         )
     }
 }
