@@ -826,5 +826,9 @@
           <Ellipse x="0" y="0" width="12" height="12"><Fill color="#FFFAFAF7" /></Ellipse>
         </PartDraw>
       </Group>
+      <PartDraw x="0" y="0" width="450" height="450">
+        <Launch target="com.kaneko.anotherhourowearos/com.kaneko.anotherhourowearos.MainActivity" />
+        <Rectangle x="0" y="0" width="450" height="450"><Fill color="#00000000" /></Rectangle>
+      </PartDraw>
   </Scene>
 </WatchFace>
