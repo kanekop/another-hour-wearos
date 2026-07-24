@@ -76,16 +76,32 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
     }
     var showDurationPicker by remember { mutableStateOf(false) }
 
+    // シミュレーション開始時刻(実時刻)。null なら本物の時刻を表示中
+    var simStartMillis by remember { mutableStateOf<Long?>(null) }
+
     // Animation loop: update every frame (~16ms for 60 FPS)
     LaunchedEffect(Unit) {
         while (true) {
-            currentDate = Date()
-            val newTimeResult = timeCalculator.calculateTime(currentDate, ClockMode.CLASSIC)
+            val now = System.currentTimeMillis()
+            currentDate = Date(now)
+
+            // シミュレーション終了 → 本物の時刻に復帰、点灯タイマーは仕切り直し
+            simStartMillis?.let { simStart ->
+                if (TimeSimulation.isFinished(now - simStart)) {
+                    simStartMillis = null
+                    demoEndAt = DemoMode.endAtMillis(now, durationMin)
+                }
+            }
+
+            val clockDate = simStartMillis?.let { simStart ->
+                TimeSimulation.toDate(TimeSimulation.simMinutes(now - simStart))
+            } ?: currentDate
+            val newTimeResult = timeCalculator.calculateTime(clockDate, ClockMode.CLASSIC)
             timeResult = newTimeResult
-            clockAngles = timeCalculator.calculateAngles(newTimeResult, currentDate)
-            // ピッカー操作中はタイムアウトさせない
-            if (!showDurationPicker &&
-                DemoMode.remainingMillis(demoEndAt, currentDate.time) == 0L
+            clockAngles = timeCalculator.calculateAngles(newTimeResult, clockDate)
+            // ピッカー操作中・シミュレーション中はタイムアウトさせない
+            if (!showDurationPicker && simStartMillis == null &&
+                DemoMode.remainingMillis(demoEndAt, now) == 0L
             ) {
                 onDemoExpired()
                 break
@@ -108,15 +124,20 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
                     .pointerInput(Unit) {
                         detectTapGestures(
                             onTap = {
-                                // タップで点灯タイマーをリセット(延長)
                                 if (!showDurationPicker) {
+                                    // シミュレーション中のタップは中断して本物の時刻へ
+                                    simStartMillis = null
+                                    // タップで点灯タイマーをリセット(延長)
                                     demoEndAt = DemoMode.endAtMillis(
                                         System.currentTimeMillis(), durationMin
                                     )
                                 }
                             },
                             onLongPress = {
-                                if (!showDurationPicker) showDurationPicker = true
+                                if (!showDurationPicker) {
+                                    simStartMillis = null
+                                    showDurationPicker = true
+                                }
                             }
                         )
                     },
@@ -135,7 +156,7 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
                 // ============================================================
                 val remainingMs = DemoMode.remainingMillis(demoEndAt, currentDate.time)
                 val arcAlpha = DemoMode.arcAlpha(remainingMs)
-                if (arcAlpha > 0f && !showDurationPicker) {
+                if (arcAlpha > 0f && !showDurationPicker && simStartMillis == null) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val strokeWidth = 3.dp.toPx()
                         drawArc(
@@ -149,6 +170,24 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
                             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         )
                     }
+                }
+
+                // ============================================================
+                // DEMO ラベル: シミュレーション中は常時明示(philosophy 上の約束)
+                // ============================================================
+                if (simStartMillis != null) {
+                    Text(
+                        text = "DEMO",
+                        style = TextStyle(
+                            fontSize = 12.sp,
+                            color = theme.accentColor,
+                            letterSpacing = 2.sp,
+                            fontFamily = FontFamily.Monospace
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 28.dp)
+                    )
                 }
 
                 // ============================================================
@@ -211,6 +250,25 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
                                         .padding(vertical = 8.dp)
                                 )
                             }
+                            // AH 突入→逆行を早送りで見せるシミュレーション
+                            Text(
+                                text = "DEMO",
+                                textAlign = TextAlign.Center,
+                                style = TextStyle(
+                                    fontSize = 18.sp,
+                                    color = theme.accentColor,
+                                    letterSpacing = 2.sp,
+                                    fontFamily = FontFamily.Monospace
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        simStartMillis = System.currentTimeMillis()
+                                        showDurationPicker = false
+                                    }
+                                    .padding(vertical = 8.dp)
+                                    .padding(top = 8.dp)
+                            )
                         }
                     }
                 }
