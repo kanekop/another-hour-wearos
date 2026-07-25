@@ -18,6 +18,9 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
+            // Beta is distributed via GitHub Release + sideload only,
+            // so the debug key is used until a real release keystore exists.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 }
