@@ -29,7 +29,14 @@ IS_DAY = "[HOUR_0_23] &lt; 23"
 
 HOUR_ANGLE = f"{IS_DAY} ? (({SM} % 720) / 2) : ({SM_AH} / 2)"
 MINUTE_ANGLE = f"{IS_DAY} ? (({SM} % 60) * 6) : ({SM_AH} * 6)"
-SECOND_ANGLE = f"{IS_DAY} ? ([SECOND_MILLISECOND] * 6) : (360 - [SECOND_MILLISECOND] * 6)"
+# Second hand ticks (step motion), matching app TimeCalculator:
+# day = scaled seconds (one tick per ~0.958 real s, slightly fast on purpose),
+# AH = true 1-second ticks, rewinding. Needs ms precision so the tick
+# boundary lands at the right sub-second moment.
+SCALED_SEC = ("(([HOUR_0_23] * 3600 + [MINUTE] * 60 + [SECOND_MILLISECOND])"
+              " * (24.0 / 23.0))")
+SECOND_ANGLE = (f"{IS_DAY} ? (floor({SCALED_SEC} % 60) * 6)"
+                f" : (360 - [SECOND] * 6)")
 
 
 def ticks(colors):

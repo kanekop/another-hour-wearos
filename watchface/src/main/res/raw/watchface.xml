@@ -362,7 +362,7 @@
         </PartDraw>
       </Group>
       <Group name="second" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="0">
-        <Transform target="angle" value="[HOUR_0_23] &lt; 23 ? ([SECOND_MILLISECOND] * 6) : (360 - [SECOND_MILLISECOND] * 6)" />
+        <Transform target="angle" value="[HOUR_0_23] &lt; 23 ? (floor((([HOUR_0_23] * 3600 + [MINUTE] * 60 + [SECOND_MILLISECOND]) * (24.0 / 23.0)) % 60) * 6) : (360 - [SECOND] * 6)" />
         <PartDraw x="223" y="17" width="4" height="244">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <RoundRectangle x="0" y="0" width="4" height="244" cornerRadiusX="2" cornerRadiusY="2"><Fill color="#FFE63946" /></RoundRectangle>
@@ -731,7 +731,7 @@
         </PartDraw>
       </Group>
       <Group name="second" x="0" y="0" width="450" height="450" pivotX="0.5" pivotY="0.5" angle="0">
-        <Transform target="angle" value="[HOUR_0_23] &lt; 23 ? ([SECOND_MILLISECOND] * 6) : (360 - [SECOND_MILLISECOND] * 6)" />
+        <Transform target="angle" value="[HOUR_0_23] &lt; 23 ? (floor((([HOUR_0_23] * 3600 + [MINUTE] * 60 + [SECOND_MILLISECOND]) * (24.0 / 23.0)) % 60) * 6) : (360 - [SECOND] * 6)" />
         <PartDraw x="223" y="17" width="4" height="244">
           <Variant mode="AMBIENT" target="alpha" value="0" />
           <RoundRectangle x="0" y="0" width="4" height="244" cornerRadiusX="2" cornerRadiusY="2"><Fill color="#FFC8322B" /></RoundRectangle>
