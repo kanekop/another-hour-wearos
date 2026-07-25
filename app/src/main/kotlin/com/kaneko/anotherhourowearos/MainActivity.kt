@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,6 +175,7 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
 
                 // ============================================================
                 // DEMO ラベル: シミュレーション中は常時明示(philosophy 上の約束)
+                // 中心の下、「Another Hour」テキストと対称の位置(数字と被らない)
                 // ============================================================
                 if (simStartMillis != null) {
                     Text(
@@ -185,8 +187,8 @@ fun AnotherHourApp(onDemoExpired: () -> Unit = {}) {
                             fontFamily = FontFamily.Monospace
                         ),
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 28.dp)
+                            .align(Alignment.Center)
+                            .offset(y = 60.dp)
                     )
                 }
 

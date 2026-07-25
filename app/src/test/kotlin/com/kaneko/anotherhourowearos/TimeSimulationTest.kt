@@ -8,68 +8,72 @@ import org.junit.Test
 class TimeSimulationTest {
 
     @Test
-    fun `simulation starts at 22_54`() {
-        assertEquals(22 * 60 + 54.0, TimeSimulation.simMinutes(0L), 0.001)
+    fun `pre-roll is about 14_4 real seconds`() {
+        // スケール15秒 ÷ 圧縮率(1440/1380) = 14375ms
+        assertEquals(14_375L, TimeSimulation.preRollRealMs)
     }
 
     @Test
-    fun `reaches AH boundary at 3 real seconds`() {
-        // 120倍速: 実3秒 = シミュレーション6分 → 22:54 + 6分 = 23:00
-        assertEquals(AH_START_MINUTES, TimeSimulation.simMinutes(3_000L), 0.001)
-    }
-
-    @Test
-    fun `rewind completes at 33 real seconds`() {
-        // (1440 - 1374)分 × 60000 / 120 = 33000ms
-        assertEquals(33_000L, TimeSimulation.rewindDoneElapsedMs)
-    }
-
-    @Test
-    fun `wraps to midnight after rewind and holds there`() {
-        assertEquals(0.0, TimeSimulation.simMinutes(TimeSimulation.rewindDoneElapsedMs), 0.001)
-        // 余韻中も 00:00 に静止
-        assertEquals(0.0, TimeSimulation.simMinutes(TimeSimulation.rewindDoneElapsedMs + 1_000L), 0.001)
-    }
-
-    @Test
-    fun `finishes only after end hold`() {
-        assertFalse(TimeSimulation.isFinished(TimeSimulation.rewindDoneElapsedMs))
-        assertFalse(
-            TimeSimulation.isFinished(
-                TimeSimulation.rewindDoneElapsedMs + TimeSimulation.END_HOLD_MS - 1
-            )
-        )
-        assertTrue(
-            TimeSimulation.isFinished(
-                TimeSimulation.rewindDoneElapsedMs + TimeSimulation.END_HOLD_MS
-            )
-        )
-    }
-
-    @Test
-    fun `simulated dates drive TimeCalculator through the full arc`() {
+    fun `starts at displayed 11_59_45`() {
+        // 開始時点の表示時刻(scaledMinutes)は 23:59:45 = 1439.75分
         val calculator = TimeCalculator()
-
-        // 開始直後: 圧縮期間(ライトテーマ)
         val start = calculator.calculateTime(
             TimeSimulation.toDate(TimeSimulation.simMinutes(0L)), ClockMode.CLASSIC
         )
+        assertEquals(1439.75, start.scaledMinutes, 0.001)
         assertEquals(TimePhase.COMPRESSED, start.phase)
         assertFalse(start.isAH)
+    }
 
-        // 中盤(実18秒 = シミュレーション23:30): Another Hour(逆行)
-        val mid = calculator.calculateTime(
-            TimeSimulation.toDate(TimeSimulation.simMinutes(18_000L)), ClockMode.CLASSIC
+    @Test
+    fun `reaches AH boundary exactly at pre-roll end`() {
+        assertEquals(
+            AH_START_MINUTES,
+            TimeSimulation.simMinutes(TimeSimulation.preRollRealMs),
+            0.0001
         )
-        assertEquals(TimePhase.ANOTHER_HOUR, mid.phase)
-        assertTrue(mid.isAH)
+    }
 
-        // 逆行完了後: 00:00 で圧縮期間に戻る(ライトテーマ)
-        val end = calculator.calculateTime(
-            TimeSimulation.toDate(TimeSimulation.simMinutes(TimeSimulation.rewindDoneElapsedMs)),
+    @Test
+    fun `simulation runs at real speed`() {
+        // 等速: 実60秒でシミュレーションもちょうど1分進む
+        val diff = TimeSimulation.simMinutes(60_000L) - TimeSimulation.simMinutes(0L)
+        assertEquals(1.0, diff, 0.0001)
+    }
+
+    @Test
+    fun `total is about 1 minute 45 seconds`() {
+        assertEquals(104_375L, TimeSimulation.totalMs)
+    }
+
+    @Test
+    fun `finishes only after AH show window`() {
+        assertFalse(TimeSimulation.isFinished(0L))
+        assertFalse(TimeSimulation.isFinished(TimeSimulation.totalMs - 1))
+        assertTrue(TimeSimulation.isFinished(TimeSimulation.totalMs))
+    }
+
+    @Test
+    fun `stays inside Another Hour until the end`() {
+        val calculator = TimeCalculator()
+
+        // 突入直後: AH、残りほぼ60分
+        val justAfter = calculator.calculateTime(
+            TimeSimulation.toDate(
+                TimeSimulation.simMinutes(TimeSimulation.preRollRealMs + 1_000L)
+            ),
             ClockMode.CLASSIC
         )
-        assertEquals(TimePhase.COMPRESSED, end.phase)
-        assertFalse(end.isAH)
+        assertEquals(TimePhase.ANOTHER_HOUR, justAfter.phase)
+        assertTrue(justAfter.isAH)
+        assertEquals(60.0 - 1.0 / 60.0, justAfter.ahRemainingMinutes!!, 0.001)
+
+        // 終了直前: まだ AH の中(残り約58.5分)
+        val end = calculator.calculateTime(
+            TimeSimulation.toDate(TimeSimulation.simMinutes(TimeSimulation.totalMs)),
+            ClockMode.CLASSIC
+        )
+        assertEquals(TimePhase.ANOTHER_HOUR, end.phase)
+        assertTrue(end.isAH)
     }
 }

@@ -6,42 +6,41 @@ import java.util.Date
 /**
  * デモ・シミュレーションモードの純ロジック。
  *
- * 23時前でも Another Hour への突入と針の逆行を早送りで見せる。
+ * AH 突入の瞬間を「等速」で体験させる。早送りはしない —
+ * 転換の一点(針が 12:00 に揃う → 世界が反転 → 秒針が逆向きに
+ * 刻み始める)こそが見せ場で、それは実速度でしか伝わらない。
  * philosophy 上の約束: シミュレーション中は必ず「DEMO」を明示し、
  * 本物の時刻と混同させない。
  *
- * タイムライン(実時間):
- *   0秒        22:54 から早送り開始(ライトテーマ)
- *   3秒        23:00 到達 → Another Hour 突入(ダークテーマ、針が逆行)
- *   33秒       24:00 到達(逆行一周完了)→ 00:00 のライトテーマに戻る
- *   33〜35秒   00:00 で静止する余韻
- *   35秒       終了 → 本物の時刻に復帰
+ * タイムライン(実時間、合計約1分45秒):
+ *   0秒        表示時刻 11:59:45 から等速で開始(ライトテーマ)
+ *   約14秒     表示 12:00 = AH 突入(ダークテーマ、秒針が逆行を始める)
+ *   〜約1分44秒 Another Hour の中を等速で1分半見せる
+ *   終了       本物の時刻に復帰
  */
 object TimeSimulation {
-    /** 早送り倍率: 実1秒 = シミュレーション2分 */
-    const val SPEED = 120.0
+    /** タメ: AH 突入の何秒前(表示時刻)から始めるか = 11:59:45 相当 */
+    const val PRE_ROLL_SCALED_SECONDS = 15.0
 
-    /** シミュレーション開始時刻 22:54(AH 突入の6分前) */
-    const val START_MINUTES = 22 * 60 + 54.0
+    /** AH 突入後に見せる長さ(実秒) */
+    const val AH_SHOW_SECONDS = 90.0
 
-    /** 24:00 到達後、00:00 に戻った姿を見せる余韻(実ミリ秒) */
-    const val END_HOLD_MS = 2_000L
+    /** タメ部分の実時間(圧縮率 1440/1380 の逆算で約14.4秒) */
+    val preRollRealMs: Long =
+        (PRE_ROLL_SCALED_SECONDS * AH_START_MINUTES / DAY_MINUTES * 1000.0).toLong()
 
-    /** 24:00(逆行完了)に到達する実経過ミリ秒 */
-    val rewindDoneElapsedMs: Long =
-        ((DAY_MINUTES - START_MINUTES) * 60_000.0 / SPEED).toLong()
+    /** シミュレーション開始時刻(実時間の分数、22:59:45.6 相当) */
+    val startMinutes: Double = AH_START_MINUTES - preRollRealMs / 60_000.0
 
-    /**
-     * 実経過ミリ秒 → シミュレーション上の 0:00 からの分数。
-     * 24:00 で 00:00 に折り返し、以降は余韻として 00:00 に静止する。
-     */
+    /** シミュレーション全体の実時間 */
+    val totalMs: Long = preRollRealMs + (AH_SHOW_SECONDS * 1000.0).toLong()
+
+    /** 実経過ミリ秒 → シミュレーション上の 0:00 からの分数(等速) */
     fun simMinutes(elapsedRealMillis: Long): Double =
-        (START_MINUTES + elapsedRealMillis * SPEED / 60_000.0)
-            .coerceAtMost(DAY_MINUTES) % DAY_MINUTES
+        startMinutes + elapsedRealMillis / 60_000.0
 
-    /** 余韻まで含めてシミュレーションが終わったか */
     fun isFinished(elapsedRealMillis: Long): Boolean =
-        elapsedRealMillis >= rewindDoneElapsedMs + END_HOLD_MS
+        elapsedRealMillis >= totalMs
 
     /** シミュレーション分数を今日の Date に変換(TimeCalculator に渡す用) */
     fun toDate(minutes: Double): Date {
